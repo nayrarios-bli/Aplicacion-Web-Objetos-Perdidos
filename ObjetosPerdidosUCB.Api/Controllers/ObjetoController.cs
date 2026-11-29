@@ -1,18 +1,22 @@
 ﻿using AutoMapper;
 using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ObjetosPerdidosUCB.Api.Controllers.Response;
 using ObjetosPerdidosUCB.Core.DTOs;
 using ObjetosPerdidosUCB.Core.Entities;
+using ObjetosPerdidosUCB.Core.Enums;
 using ObjetosPerdidosUCB.Core.Excepctions;
 using ObjetosPerdidosUCB.Core.Interfaces;
+using ObjetosPerdidosUCB.Core.QueryFilters;
 using ObjetosPerdidosUCB.Services.Interfaces;
 using ObjetosPerdidosUCB.Services.Validators.Objetos;
 using System.Net;
 
 namespace ObjetosPerdidosUCB.Api.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class ObjetoController : ControllerBase
@@ -51,33 +55,18 @@ namespace ObjetosPerdidosUCB.Api.Controllers
         /// Ejemplo: GET api/Objeto?texto=laptop&amp;idCategoria=1&amp;soloDisponibles=true
         /// </summary>
         [HttpGet("dto/mapper/buscar")]
-        public async Task<IActionResult> BuscarObjetos(
-            [FromQuery] string? texto,
-            [FromQuery] uint? idCategoria,
-            [FromQuery] uint? idLugarAlmacenamiento,
-            [FromQuery] string? lugarEncontrado,
-            [FromQuery] bool? soloDisponibles)
+        public async Task<IActionResult> FiltrarObjetos([FromQuery] ObjetoQueryFilters? filters)
         {
-            try
-            {
-                var objetos = await _objetoService.SearchObjetosAsync(
-                    texto, idCategoria, idLugarAlmacenamiento, lugarEncontrado, soloDisponibles);
+            var objetos = await _objetoService.GetAllObjetosByNombreAsync(filters);
+            var objetoDto = _mapper.Map<IEnumerable<ObjetoDto>>(objetos);
+            
+            var response = new ApiResponse
+                <IEnumerable<ObjetoDto>>(objetoDto);
 
-                var objetosDto = _mapper.Map<IEnumerable<ObjetoDto>>(objetos).ToList();
-
-                var mensaje = objetosDto.Count == 0
-                    ? "No se encontraron objetos que coincidan con la búsqueda."
-                    : null;
-
-                return Ok(new ApiResponse<IEnumerable<ObjetoDto>>(objetosDto, mensaje));
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { message = "Error al consultar los objetos", error = ex.Message });
-            }
+            return Ok(response);
         }
-        [HttpGet("dto/mapper")]
 
+        [HttpGet("dto/mapper")]
         public async Task<IActionResult> GetObjetoDtoMapper()
         {
             var objetos = await _objetoService.GetAllObjetosAsync();
@@ -91,6 +80,7 @@ namespace ObjetosPerdidosUCB.Api.Controllers
         }
 
         /// <summary>CU-05 Consultar detalle del objeto.</summary>
+        [Authorize(Roles = nameof(RoleType.Administrador))]
         [HttpGet("dto/mapper/{id}")]
         public async Task<IActionResult> GetObjetoById(uint id)
         {
@@ -99,11 +89,12 @@ namespace ObjetosPerdidosUCB.Api.Controllers
 
             try
             {
-                var objeto = await _objetoService.GetObjetoByIdAsync(id);
-                if (objeto == null)
+                var detalle = await _objetoService.GetDetalleAsync(id);
+
+                if (detalle == null)
                     return NotFound(new { message = "Objeto no encontrado." });
 
-                return Ok(new ApiResponse<ObjetoDto>(_mapper.Map<ObjetoDto>(objeto)));
+                return Ok(new ApiResponse<ObjetoDto>(detalle));
             }
             catch (Exception ex)
             {
@@ -112,6 +103,7 @@ namespace ObjetosPerdidosUCB.Api.Controllers
         }
 
         /// <summary>CU-02 Registrar objeto encontrado.</summary>
+        [Authorize(Roles = nameof(RoleType.Administrador))]
         [HttpPost("dto/mapper/")]
         public async Task<IActionResult> InsertObjeto([FromBody] CrearObjetoDto objetoDto)
         {
@@ -140,7 +132,7 @@ namespace ObjetosPerdidosUCB.Api.Controllers
                 await _objetoService.InsertObjeto(objeto);
 
                 // Se vuelve a consultar para traer el nombre de la categoría y del lugar.
-                var guardado = await _objetoService.GetObjetoByIdAsync(objeto.Id);
+                var guardado = await _objetoService.GetDetalleAsync(objeto.Id);
                 var resultDto = _mapper.Map<ObjetoDto>(guardado);
 
                 return CreatedAtAction(
@@ -153,11 +145,12 @@ namespace ObjetosPerdidosUCB.Api.Controllers
                 return StatusCode(500, new { message = "Error al registrar el objeto", error = ex.Message });
             }
         }
+
+        [Authorize(Roles = nameof(RoleType.Administrador))]
         [HttpPut("dto/mapper/{id}")]
         public async Task<IActionResult> UpdateObjeto(
-uint id,
-[FromBody] ActualizarObjetoDto objetoDto,
-[FromQuery] uint idUsuarioAdmin)
+            uint id,
+            [FromBody] ActualizarObjetoDto objetoDto)
         {
             if (id == 0)
                 return BadRequest(new { message = "El ID debe ser mayor que cero." });
@@ -184,10 +177,10 @@ uint id,
                     return BadRequest(new { message = "El lugar de almacenamiento no existe o está inactivo." });
 
                 var objeto = _mapper.Map<Objeto>(objetoDto);
-                await _objetoService.UpdateObjeto(objeto, idUsuarioAdmin);
+                await _objetoService.UpdateObjeto(objeto);
 
                 // Se vuelve a consultar para traer el nombre de la categoría y del lugar.
-                var actualizado = await _objetoService.GetObjetoByIdAsync(objeto.Id);
+                var actualizado = await _objetoService.GetDetalleAsync(objeto.Id);
                 var resultDto = _mapper.Map<ObjetoDto>(actualizado);
 
                 return Ok(new ApiResponse<ObjetoDto>(resultDto, "Objeto actualizado correctamente."));
@@ -202,20 +195,21 @@ uint id,
             }
         }
 
+        [Authorize(Roles = nameof(RoleType.Administrador))]
         [HttpDelete("dto/mapper/{id}")]
-            public async Task<IActionResult> DeletePostDtoMapper(uint id, [FromQuery] uint idUsuarioAdmin)
+            public async Task<IActionResult> DeletePostDtoMapper(uint id)
             {
                 // Validar que el ID sea válido
                 if (id <= 0)
                     return BadRequest(new { message = "El ID debe ser mayor que cero." });
 
-                var objeto = await _objetoService.GetObjetoByIdAsync(id);
+                var objeto = await _objetoService.GetDetalleAsync(id);
                 if (objeto == null)
                     return NotFound(new { message = "Post no encontrado." });
 
                 try
                 {
-                    await _objetoService.DeleteObjeto(id, idUsuarioAdmin);
+                    await _objetoService.DeleteObjeto(id);
                     return NoContent(); // 204 sin contenido
                 }
                 catch (Exception ex)

@@ -14,8 +14,6 @@ namespace ObjetosPerdidosUCB.Infrastructure.Repositories
             _context = context;
         }
 
-       
-
         public async Task<Usuario?> GetUsuarioByCorreoAsync(string correo)
         {
             return await _context.Usuarios.FirstOrDefaultAsync(u => u.CorreoElectronico == correo);

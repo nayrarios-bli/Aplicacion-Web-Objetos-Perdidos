@@ -2,10 +2,13 @@
 using ObjetosPerdidosUCB.Core.Excepctions;
 using ObjetosPerdidosUCB.Core.Interfaces;
 using ObjetosPerdidosUCB.Services.Interfaces;
+using ObjetosPerdidosUCB.Core.QueryFilters;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Net;
 using System.Text;
+using ObjetosPerdidosUCB.Core.DTOs;
 
 namespace ObjetosPerdidosUCB.Services.Service
 {
@@ -18,9 +21,15 @@ namespace ObjetosPerdidosUCB.Services.Service
         public readonly IUnitOfWork _unitOfWork;
 
 
-        public ObjetoService(IUnitOfWork unitOfWork)
+        public ObjetoService(IUnitOfWork unitOfWork,
+            IUsuarioService usuarioService,
+            ICategoriaService categoriaService,
+            ILugarAlmacenamientoService lugarService)
         {
             _unitOfWork = unitOfWork;
+            _usuarioService = usuarioService;
+            _categoriaService = categoriaService;
+            _lugarService = lugarService;
         }
 
         public async Task<IEnumerable<Objeto>> GetAllObjetosAsync()
@@ -29,19 +38,12 @@ namespace ObjetosPerdidosUCB.Services.Service
             return objetos.Where(o => o.Estado);
         }
 
-        public async Task<Objeto?> GetObjetoByIdAsync(uint id)
+        public async Task<ObjetoDto?> GetDetalleAsync(uint id)
         {
             var objeto = await _unitOfWork.ObjetoRepository.GetObjetoByIdAsync(id);
             if (objeto == null || !objeto.Estado)
                 return null;
             return objeto;
-        }
-        public async Task<IEnumerable<Objeto>> SearchObjetosAsync(
-            string? texto, uint? idCategoria, uint? idLugarAlmacenamiento,
-            string? lugarEncontrado, bool? soloDisponibles)
-        {
-            return await _unitOfWork.ObjetoRepository.SearchObjetosAsync(
-                texto, idCategoria, idLugarAlmacenamiento, lugarEncontrado, true);
         }
         public async Task<bool> ExistsCodigoAsync(string codigo)
         { 
@@ -62,9 +64,10 @@ namespace ObjetosPerdidosUCB.Services.Service
             objeto.Estado = true;
             await _unitOfWork.ObjetoRepository.Add(objeto);
         }
-        public async Task UpdateObjeto(Objeto objeto, uint idUsuarioAdmin)
+        public async Task UpdateObjeto(Objeto objeto)
         {
-            await _usuarioService.ValidarAdministradorAsync(idUsuarioAdmin);
+            //ya no necesitamos validar el usuario manualmente
+            //await _usuarioService.ValidarAdministradorAsync(idUsuarioAdmin);
 
             var existente = await _unitOfWork.ObjetoRepository.GetObjetoParaActualizarAsync(objeto.Id);
             if (existente == null)
@@ -87,6 +90,7 @@ namespace ObjetosPerdidosUCB.Services.Service
             existente.Descripcion = objeto.Descripcion;
             existente.Imagen = objeto.Imagen;
             existente.IdCategoria = objeto.IdCategoria;
+            existente.Estado = objeto.Estado;
 
             // Detalle (si por algún motivo no existía, se crea)
             existente.Detalle ??= new Detalleobjeto { IdObjeto = existente.Id };
@@ -99,9 +103,9 @@ namespace ObjetosPerdidosUCB.Services.Service
 
             await _unitOfWork.ObjetoRepository.UpdateObjetoAsync(existente);
         }
-        public async Task DeleteObjeto(uint id, uint idUsuarioAdmin)
+        public async Task DeleteObjeto(uint id)
         {
-            await _usuarioService.ValidarAdministradorAsync(idUsuarioAdmin);
+            //await _usuarioService.ValidarAdministradorAsync(idUsuarioAdmin);
 
             var existente = await _unitOfWork.ObjetoRepository.GetObjetoByIdAsync(id);
             if (existente == null)
@@ -135,6 +139,41 @@ namespace ObjetosPerdidosUCB.Services.Service
                 throw new BusinessException("El lugar de almacenamiento no existe o está inactivo.");
         }
 
+        public async Task<IEnumerable<Objeto>> GetAllObjetosByNombreAsync(ObjetoQueryFilters? filters)
+        {
+            filters ??= new ObjetoQueryFilters();
+            var objetos = await _unitOfWork.ObjetoRepository.GetObjetosParaFiltrarAsync();
+
+            if (filters.categoria != null)
+            {
+                objetos = objetos.Where(x => x.IdCategoriaNavigation.Nombre == filters.categoria);
+            }
+            if (filters.lugarAlmacenamiento != null)
+            {
+                objetos = objetos.Where(x => x.Detalle.IdLugarAlmacenamientoNavigation.Nombre == filters.lugarAlmacenamiento);
+            }
+            if (filters.lugarEncontrado != null)
+            {
+                objetos = objetos.Where(x => x.Detalle.LugarEncontrado.ToLower()
+                    .Contains(filters.lugarEncontrado.ToLower()));
+            }
+            if (filters.soloDisponibles != null)
+            {
+                objetos = objetos.Where(x => x.Estado == filters.soloDisponibles);
+            }
+            /*if (filters.Date != null)
+            {
+                string fechaAux = Procesos.ParseFechaFlexible(filters.Date);
+                if (fechaAux != null)
+                {
+                    objetos = objetos.Where(x => x.Date.ToShortDateString() ==
+                        Convert.ToDateTime(fechaAux).ToShortDateString());
+
+                }
+            }*/ // para añadir filtro por fecha
+
+            return objetos;
+        }
     }
 }
 

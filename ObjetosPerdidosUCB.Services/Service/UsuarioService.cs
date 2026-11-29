@@ -58,6 +58,5 @@ namespace ObjetosPerdidosUCB.Services.Interfaces
                     "Solo los administradores autorizados pueden realizar esta operación.",
                     HttpStatusCode.Forbidden);
         }
-
     }
 }

@@ -1,6 +1,7 @@
 ﻿using ObjetosPerdidosUCB.Core.Entities;
 using ObjetosPerdidosUCB.Core.Excepctions;
 using ObjetosPerdidosUCB.Core.Interfaces;
+using ObjetosPerdidosUCB.Core.QueryFilters;
 using ObjetosPerdidosUCB.Services.Interfaces;
 using System;
 using System.Collections.Generic;
@@ -25,9 +26,32 @@ namespace ObjetosPerdidosUCB.Services.Service
             _objetoService = objetoService;
         }
 
-        public async Task<IEnumerable<Reclamo>> GetAllReclamosAsync()
+        public async Task<IEnumerable<Reclamo>> GetAllReclamosAsync(ReclamoQueryFilters? filters)
         {
-            return await _unitOfWork.ReclamoRepository.GetAllReclamosAsync();
+            filters ??= new ReclamoQueryFilters();
+            IEnumerable<Reclamo> reclamos;
+            reclamos = await _unitOfWork.ReclamoRepository.GetAllReclamosAsync();
+
+            if (filters.FechaEmitida != null)
+            {
+                reclamos = reclamos.Where(x => x.FechaEmitida.ToShortDateString() ==
+                    Convert.ToDateTime(filters.FechaEmitida).ToShortDateString());
+
+            }
+            if (filters.Estado != null)
+            {
+                reclamos = reclamos.Where(x => x.Estado == filters.Estado);
+            }
+            if (filters.objeto != null)
+            {
+                reclamos = reclamos.Where(x => x.IdObjetoNavigation.Nombre == filters.objeto);
+            }
+            if (filters.usuario != null)
+            {
+                reclamos = reclamos.Where(x => x.IdUsuarioNavigation.Nombre == filters.usuario);
+            }
+
+            return reclamos;
         }
 
         public async Task<bool> ExistsPendienteAsync(uint idObjeto, uint idUsuario)
@@ -49,7 +73,7 @@ namespace ObjetosPerdidosUCB.Services.Service
             if (usuario == null || !usuario.Estado)
                 throw new BusinessException("El usuario no existe o está inactivo.");
 
-            var objeto = await _objetoService.GetObjetoByIdAsync(reclamo.IdObjeto);
+            var objeto = await _objetoService.GetDetalleAsync(reclamo.IdObjeto);
             if (objeto == null)
                 throw new BusinessException("El objeto no existe o no está disponible.", HttpStatusCode.NotFound);
 
@@ -90,15 +114,17 @@ namespace ObjetosPerdidosUCB.Services.Service
                 throw new BusinessException(
                     "El administrador debe verificar que el reclamante es el propietario antes de entregar el objeto.");
 
-            var objeto = await _objetoService.GetObjetoByIdAsync(reclamo.IdObjeto);
+            var objeto = await _unitOfWork.ObjetoRepository
+                   .GetObjetoParaActualizarAsync(reclamo.IdObjeto);
+
             if (objeto == null)
-                throw new BusinessException("El objeto no existe o ya no está disponible.", HttpStatusCode.NotFound);
+                throw new BusinessException(
+                    "El objeto no existe.",
+                    HttpStatusCode.NotFound);
 
             objeto.Estado = false;
-            await _objetoService.UpdateObjeto(objeto, idUsuarioAdmin);
 
-            reclamo.Estado = "entregado";
-            await _unitOfWork.ReclamoRepository.Update(reclamo);
+            await _unitOfWork.ObjetoRepository.UpdateObjetoAsync(objeto);
         }
         public async Task DeleteReclamo(uint id)
         {
