@@ -94,7 +94,21 @@ namespace ObjetosPerdidosUCB.Services.Service
             if (existente == null)
                 throw new BusinessException("El reclamo no existe.", HttpStatusCode.NotFound);
 
-            existente.Estado = reclamo.Estado;
+            if (existente.Estado != "pendiente")
+                throw new BusinessException(
+                    "Solo se pueden revisar reclamos pendientes.",
+                    HttpStatusCode.Conflict);
+
+            var estado = reclamo.Estado.Trim().ToLowerInvariant();
+
+            if (estado != "aprobado" && estado != "rechazado")
+                throw new BusinessException("El estado debe ser aprobado o rechazado.");
+
+            if (estado == "rechazado" &&
+                string.IsNullOrWhiteSpace(reclamo.Observacion))
+                throw new BusinessException("Debes indicar el motivo del rechazo.");
+
+            existente.Estado = estado;
             existente.Observacion = reclamo.Observacion;
             existente.IdRevisor = idUsuarioAdmin;
             existente.FechaRevisada = DateTime.Now;

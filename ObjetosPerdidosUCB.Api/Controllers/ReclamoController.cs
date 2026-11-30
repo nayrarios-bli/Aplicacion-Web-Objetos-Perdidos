@@ -5,10 +5,12 @@ using ObjetosPerdidosUCB.Api.Controllers.Response;
 using ObjetosPerdidosUCB.Core.DTOs;
 using ObjetosPerdidosUCB.Core.Entities;
 using ObjetosPerdidosUCB.Core.Enums;
+using ObjetosPerdidosUCB.Core.Excepctions;
 using ObjetosPerdidosUCB.Core.Interfaces;
 using ObjetosPerdidosUCB.Core.QueryFilters;
 using ObjetosPerdidosUCB.Services.Interfaces;
 using ObjetosPerdidosUCB.Services.Validators.Reclamos;
+using System.Security.Claims;
 
 namespace ObjetosPerdidosUCB.Api.Controllers
 {
@@ -92,6 +94,48 @@ namespace ObjetosPerdidosUCB.Api.Controllers
             {
                 return StatusCode(500, new { message = "Error al crear el reclamo", error = ex.Message });
             }
+        }
+
+        //CU-08 Revisar reclamo
+        [Authorize(Roles = nameof(RoleType.Administrador))]
+        [HttpPut("dto/mapper/{id}")]
+        public async Task<IActionResult> ResolverReclamo(uint id, [FromBody] ResolverReclamoDto dto)
+        {
+            if (id == 0)
+                return BadRequest(new { message = "El ID debe ser mayor que cero." });
+
+            var reclamo = await _reclamoService.GetReclamoByIdAsync(id);
+            if (reclamo == null)
+                return NotFound(new { message = "Reclamo no encontrado." });
+
+            // Obtener aquí el ID del administrador autenticado desde el token.
+            uint idAdmin = /* leer el ID del usuario autenticado */;
+
+            reclamo.Estado = dto.Estado;
+            reclamo.Observacion = dto.Observacion;
+
+            try
+            {
+                await _reclamoService.UpdateReclamo(reclamo, idAdmin);
+                return Ok(new { message = "Reclamo actualizado correctamente." });
+            }
+            catch (BusinessException ex)
+            {
+                return StatusCode((int)ex.StatusCode, new { message = ex.Message });
+            }
+        }
+
+        [Authorize(Roles = nameof(RoleType.Administrador))]
+        [HttpPut("dto/mapper/{id}/entregar")]
+        public async Task<IActionResult> MarcarEntregado(uint id)
+        {
+            string? idClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+            if (!uint.TryParse(idClaim, out var idAdmin))
+                return Unauthorized();
+
+            await _reclamoService.MarcarEntregadoAsync(id, idAdmin);
+            return Ok(new { message = "Objeto marcado como entregado." });
         }
     }
 }
