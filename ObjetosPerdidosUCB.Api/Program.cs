@@ -13,7 +13,7 @@ using ObjetosPerdidosUCB.Services.Service;
 using ObjetosPerdidosUCB.Services.Validators.Objetos;
 using ObjetosPerdidosUCB.Services.Validators.Reclamos;
 using ObjetosPerdidosUCB.Services.Validators.Usuarios;
-using SocialMedia.Core.Interfaces;
+using ObjetosPerdidosUCB.Core.Interfaces;
 
 namespace ObjetosPerdidosUCB.Api
 {

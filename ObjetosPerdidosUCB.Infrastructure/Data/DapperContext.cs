@@ -1,7 +1,6 @@
 ﻿using Dapper;
 using Microsoft.AspNetCore.Connections;
 using ObjetosPerdidosUCB.Core.Interfaces;
-using SocialMedia.Core.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Data;
