@@ -108,8 +108,10 @@ namespace ObjetosPerdidosUCB.Api.Controllers
             if (reclamo == null)
                 return NotFound(new { message = "Reclamo no encontrado." });
 
-            // Obtener aquí el ID del administrador autenticado desde el token.
-            uint idAdmin = /* leer el ID del usuario autenticado */;
+            string? idClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+            if (!uint.TryParse(idClaim, out var idAdmin))
+                return Unauthorized();
 
             reclamo.Estado = dto.Estado;
             reclamo.Observacion = dto.Observacion;
