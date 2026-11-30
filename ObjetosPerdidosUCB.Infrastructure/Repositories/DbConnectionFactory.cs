@@ -1,6 +1,6 @@
 ﻿using Microsoft.Extensions.Configuration;
 using MySqlConnector;
-using SocialMedia.Core.Interfaces;
+using ObjetosPerdidosUCB.Core.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Data;

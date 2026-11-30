@@ -54,7 +54,7 @@ namespace ObjetosPerdidosUCB.Services.Service
             if (objeto.Detalle == null)
                 throw new BusinessException("El detalle del objeto es obligatorio.");
 
-            await _usuarioService.ValidarAdministradorAsync(objeto.Detalle.IdUsuarioRegistro);
+            //await _usuarioService.ValidarAdministradorAsync(objeto.Detalle.IdUsuarioRegistro);
             ValidarCamposObligatorios(objeto);
             await ValidarReferenciasAsync(objeto);
 
@@ -99,7 +99,7 @@ namespace ObjetosPerdidosUCB.Services.Service
             existente.Detalle.FechaEntrega = objeto.Detalle.FechaEntrega;
             existente.Detalle.DetalleVerificacion = objeto.Detalle.DetalleVerificacion;
             existente.Detalle.IdLugarAlmacenamiento = objeto.Detalle.IdLugarAlmacenamiento;
-            existente.Detalle.IdUsuarioRegistro = objeto.Detalle.IdUsuarioRegistro;
+     
 
             await _unitOfWork.ObjetoRepository.UpdateObjetoAsync(existente);
         }
@@ -144,6 +144,15 @@ namespace ObjetosPerdidosUCB.Services.Service
             filters ??= new ObjetoQueryFilters();
             var objetos = await _unitOfWork.ObjetoRepository.GetObjetosParaFiltrarAsync();
 
+            //busqueda de objeto por texto
+            if (!string.IsNullOrWhiteSpace(filters.texto))
+            {
+                var t = filters.texto.Trim(); //trim elimina espacios en el texto
+                objetos = objetos.Where(x =>
+                    x.Nombre.Contains(t, StringComparison.OrdinalIgnoreCase) ||
+                    x.Descripcion.Contains(t, StringComparison.OrdinalIgnoreCase));
+            }
+
             if (filters.categoria != null)
             {
                 objetos = objetos.Where(x => x.IdCategoriaNavigation.Nombre == filters.categoria);
@@ -160,6 +169,10 @@ namespace ObjetosPerdidosUCB.Services.Service
             if (filters.soloDisponibles != null)
             {
                 objetos = objetos.Where(x => x.Estado == filters.soloDisponibles);
+            }
+            if (filters.sinReclamos == true)
+            {
+                objetos = objetos.Where(x => !x.Reclamos.Any());
             }
             /*if (filters.Date != null)
             {

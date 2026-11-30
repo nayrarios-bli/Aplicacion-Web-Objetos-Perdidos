@@ -13,5 +13,6 @@ namespace ObjetosPerdidosUCB.Core.QueryFilters
         public string? lugarAlmacenamiento { get; set; }
         public string? lugarEncontrado { get; set; }
         public bool? soloDisponibles { get; set; }
+        public bool? sinReclamos { get; set; }
     }
 }

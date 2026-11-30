@@ -1,4 +1,4 @@
-﻿using ObjetosPerdidosUCB.Core.Entities;
+using ObjetosPerdidosUCB.Core.Entities;
 
 public interface IUsuarioService
 {

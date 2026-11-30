@@ -1,6 +1,6 @@
 ﻿using System.Data;
 
-namespace SocialMedia.Core.Interfaces
+namespace ObjetosPerdidosUCB.Core.Interfaces
 {
     public interface IDbConnectionFactory
     {

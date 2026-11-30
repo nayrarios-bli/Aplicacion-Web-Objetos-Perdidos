@@ -30,6 +30,6 @@ namespace ObjetosPerdidosUCB.Core.DTOs
 
         public uint IdLugarAlmacenamiento { get; set; }
 
-        public uint IdUsuarioRegistro { get; set; }
+       public uint IdUsuarioRegistro { get; set; }
     }
 }

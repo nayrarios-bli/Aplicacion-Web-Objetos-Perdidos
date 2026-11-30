@@ -1,4 +1,4 @@
-﻿using ObjetosPerdidosUCB.Core.Entities;
+using ObjetosPerdidosUCB.Core.Entities;
 using ObjetosPerdidosUCB.Core.Excepctions;
 using ObjetosPerdidosUCB.Core.Interfaces;
 using ObjetosPerdidosUCB.Core.QueryFilters;

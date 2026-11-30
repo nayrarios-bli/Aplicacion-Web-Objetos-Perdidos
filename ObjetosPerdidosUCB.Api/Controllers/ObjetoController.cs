@@ -10,6 +10,7 @@ using ObjetosPerdidosUCB.Core.Enums;
 using ObjetosPerdidosUCB.Core.Excepctions;
 using ObjetosPerdidosUCB.Core.Interfaces;
 using ObjetosPerdidosUCB.Core.QueryFilters;
+using System.Security.Claims;
 using ObjetosPerdidosUCB.Services.Interfaces;
 using ObjetosPerdidosUCB.Services.Validators.Objetos;
 using System.Net;
@@ -54,9 +55,19 @@ namespace ObjetosPerdidosUCB.Api.Controllers
         /// CU-03 Buscar objetos (y CU-06 filtrar por lugar de almacenamiento).
         /// Ejemplo: GET api/Objeto?texto=laptop&amp;idCategoria=1&amp;soloDisponibles=true
         /// </summary>
+        
         [HttpGet("dto/mapper/buscar")]
         public async Task<IActionResult> FiltrarObjetos([FromQuery] ObjetoQueryFilters? filters)
         {
+            //permite cumplir la RN 4, solo objetos disponiubles y no reclamados
+            filters ??= new ObjetoQueryFilters();
+            if (!User.IsInRole(nameof(RoleType.Administrador)))
+            {
+                filters.soloDisponibles = true;
+                filters.sinReclamos = true;
+            }
+            //
+
             var objetos = await _objetoService.GetAllObjetosByNombreAsync(filters);
             var objetoDto = _mapper.Map<IEnumerable<ObjetoDto>>(objetos);
             
@@ -164,10 +175,7 @@ namespace ObjetosPerdidosUCB.Api.Controllers
 
             try
             {
-                var usuario = await _usuarioService.GetUsuarioByIdAsync(objetoDto.IdUsuarioRegistro);
-                if (usuario == null || !usuario.Estado)
-                    return BadRequest(new { message = "El usuario que registra el objeto no existe o está inactivo." });
-
+                
                 var categoria = await _categoriaService.GetCategoriaByIdAsync(objetoDto.IdCategoria);
                 if (categoria == null || !categoria.Estado)
                     return BadRequest(new { message = "La categoría no existe o está inactiva." });

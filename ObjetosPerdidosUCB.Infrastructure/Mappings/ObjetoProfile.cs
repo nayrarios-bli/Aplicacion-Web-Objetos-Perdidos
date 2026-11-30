@@ -42,7 +42,7 @@ namespace ObjetosPerdidosUCB.Infrastructure.Mappings
                     FechaEncontrada = FechaParser.ParseDateOnly(s.FechaEncontrada),
                     DetalleVerificacion = s.DetalleVerificacion,
                     IdLugarAlmacenamiento = s.IdLugarAlmacenamiento,
-                    IdUsuarioRegistro = s.IdUsuarioRegistro
+                 
                 }));
 
             CreateMap<ActualizarObjetoDto, Objeto>()
@@ -67,7 +67,7 @@ namespace ObjetosPerdidosUCB.Infrastructure.Mappings
 
             IdLugarAlmacenamiento = s.IdLugarAlmacenamiento,
 
-            IdUsuarioRegistro = s.IdUsuarioRegistro
+       
         }));
         }
     }

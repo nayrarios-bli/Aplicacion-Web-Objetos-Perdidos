@@ -33,6 +33,7 @@ namespace ObjetosPerdidosUCB.Infrastructure.Repositories
         {
             return await _context.Objetos
                 .Include(o => o.Detalle)
+                .Include(o => o.Reclamos)
                 .FirstOrDefaultAsync(o => o.Id == id);
         }
 

@@ -1,11 +1,12 @@
 ﻿using ObjetosPerdidosUCB.Core.Entities;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Text;
 
 namespace ObjetosPerdidosUCB.Core.Interfaces
 {
-    public interface IUnitOfWork
+    public interface IUnitOfWork : IDisposable
     {
         IUsuarioRepository UsuarioRepository { get; }
         IReclamoRepository ReclamoRepository { get; }
@@ -15,5 +16,14 @@ namespace ObjetosPerdidosUCB.Core.Interfaces
         ISecurityRepository SecurityRepository { get; }
         void SaveChanges();
         Task SaveChangesAsync();
+
+        ///Dapper
+        Task BeginTransactionAsync();
+        Task CommitAsync();
+        Task RollbackAsync();
+
+        IDbConnection? GetDbConnection();
+        IDbTransaction? GetDbTransaction();
+
     }
 }
