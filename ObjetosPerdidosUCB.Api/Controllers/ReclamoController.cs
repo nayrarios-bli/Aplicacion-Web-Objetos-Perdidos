@@ -113,8 +113,8 @@ namespace ObjetosPerdidosUCB.Api.Controllers
             if (!uint.TryParse(idClaim, out var idAdmin))
                 return Unauthorized();
 
-            reclamo.Estado = dto.Estado;
-            reclamo.Observacion = dto.Observacion;
+          //  reclamo.Estado = dto.Estado;
+            // reclamo.Observacion = dto.Observacion;
 
             try
             {
