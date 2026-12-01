@@ -113,12 +113,12 @@ namespace ObjetosPerdidosUCB.Api.Controllers
             if (!uint.TryParse(idClaim, out var idAdmin))
                 return Unauthorized();
 
-            reclamo.Estado = dto.Estado;
-            reclamo.Observacion = dto.Observacion;
+          //  reclamo.Estado = dto.Estado;
+            // reclamo.Observacion = dto.Observacion;
 
             try
             {
-                await _reclamoService.UpdateReclamo(reclamo, idAdmin);
+                await _reclamoService.UpdateReclamo(id, dto.Estado, dto.Observacion, idAdmin);
                 return Ok(new { message = "Reclamo actualizado correctamente." });
             }
             catch (BusinessException ex)

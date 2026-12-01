@@ -34,7 +34,9 @@ namespace ObjetosPerdidosUCB.Services.Service
 
         public async Task<IEnumerable<Objeto>> GetAllObjetosAsync()
         {
-            var objetos = await _unitOfWork.ObjetoRepository.GetAll();
+            var objetos =
+                await _unitOfWork.ObjetoRepository.GetObjetosParaFiltrarAsync();
+
             return objetos.Where(o => o.Estado);
         }
 
