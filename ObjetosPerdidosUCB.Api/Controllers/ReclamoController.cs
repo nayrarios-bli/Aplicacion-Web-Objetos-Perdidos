@@ -118,7 +118,7 @@ namespace ObjetosPerdidosUCB.Api.Controllers
 
             try
             {
-                await _reclamoService.UpdateReclamo(reclamo, idAdmin);
+                await _reclamoService.UpdateReclamo(id, dto.Estado, dto.Observacion, idAdmin);
                 return Ok(new { message = "Reclamo actualizado correctamente." });
             }
             catch (BusinessException ex)

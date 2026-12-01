@@ -86,30 +86,45 @@ namespace ObjetosPerdidosUCB.Services.Service
             await _unitOfWork.ReclamoRepository.Add(reclamo);
         }
 
-        public async Task UpdateReclamo(Reclamo reclamo, uint idUsuarioAdmin)
+        public async Task UpdateReclamo(
+    uint idReclamo,
+    string estado,
+    string? observacion,
+    uint idUsuarioAdmin)
         {
             await _usuarioService.ValidarAdministradorAsync(idUsuarioAdmin);
 
-            var existente = await _unitOfWork.ReclamoRepository.GetById(reclamo.Id);
+            var existente =
+                await _unitOfWork.ReclamoRepository.GetById(idReclamo);
+
             if (existente == null)
-                throw new BusinessException("El reclamo no existe.", HttpStatusCode.NotFound);
-
-            if (existente.Estado != "pendiente")
                 throw new BusinessException(
-                    "Solo se pueden revisar reclamos pendientes.",
+                    "El reclamo no existe.",
+                    HttpStatusCode.NotFound);
+
+            if (!string.Equals(
+                    existente.Estado?.Trim(),
+                    "pendiente",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                throw new BusinessException(
+                    $"Solo se pueden revisar reclamos pendientes. Estado actual: '{existente.Estado}'.",
                     HttpStatusCode.Conflict);
+            }
 
-            var estado = reclamo.Estado.Trim().ToLowerInvariant();
+            var nuevoEstado = estado.Trim().ToLowerInvariant();
 
-            if (estado != "aprobado" && estado != "rechazado")
+            if (nuevoEstado != "aprobado" && nuevoEstado != "rechazado")
                 throw new BusinessException("El estado debe ser aprobado o rechazado.");
 
-            if (estado == "rechazado" &&
-                string.IsNullOrWhiteSpace(reclamo.Observacion))
+            if (nuevoEstado == "rechazado" &&
+                string.IsNullOrWhiteSpace(observacion))
+            {
                 throw new BusinessException("Debes indicar el motivo del rechazo.");
+            }
 
-            existente.Estado = estado;
-            existente.Observacion = reclamo.Observacion;
+            existente.Estado = nuevoEstado;
+            existente.Observacion = observacion;
             existente.IdRevisor = idUsuarioAdmin;
             existente.FechaRevisada = DateTime.Now;
 

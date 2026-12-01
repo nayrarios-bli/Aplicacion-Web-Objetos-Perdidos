@@ -13,7 +13,7 @@ namespace ObjetosPerdidosUCB.Services.Interfaces
         Task<Reclamo?> GetReclamoByIdAsync(uint id);
         Task InsertReclamo(Reclamo objeto);
         Task DeleteReclamo(uint objeto);
-        Task UpdateReclamo(Reclamo reclamo, uint idUsuarioAdmin);
+        Task UpdateReclamo(uint idReclamo, string estado, string? observacion, uint idUsuarioAdmin);
         Task MarcarEntregadoAsync(uint idReclamo, uint idUsuarioAdmin);
     }
 }
